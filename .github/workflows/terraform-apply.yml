@@ -1,23 +1,35 @@
+# The name of the workflow as it appears on github
 name: Deploy Infrastructure with Terraform 
 
+# Defines what events trigger workflow to run
 on:
+  # Run workflow when code is pushednto main branch
   push:
     branches:
       - main
+  # Manually trigger workflow
   workflow_dispatch:
 
+# What is github action allowed to do
 permissions:
+  # Actions can read repo ONLY
   contents: read
 
+# What workflow orchestrates
 jobs:
+  # First job in th worlkflow
   plan:
+    # Name and os of the runner
     name: Terraform Plan
     runs-on: ubuntu-24.04
 
+    # Commands / actions that job will run
     steps:
+      # First step: Clone code from repo onto runner
       - name: Checkout
         uses: actions/checkout@v7
 
+      # Second step: Setup AWS Cridentials for authentication
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
@@ -25,23 +37,29 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
+      # Third step: Install Terraform    
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: latest
 
+      # Fourth step: Check for proper format of terraform code
       - name: Terraform Format Check
         run: terraform fmt -check -recursive
 
+      # 5th step: Init working directory, no input
       - name: Terraform Init
         run: terraform init -input=false
 
+      # 6th Step: Validate Terraform code
       - name: Terraform Validate
         run: terraform validate
 
+      # 7th Step: Create plan and save it as "tfplan" on runner
       - name: Terraform Plan
         run: terraform plan -input=false -no-color -out=tfplan
 
+      # 8th Step: Save "tfplan", lock file, retain for 24 hrs
       - name: Upload Plan
         uses: actions/upload-artifact@v7
         with:
@@ -51,9 +69,11 @@ jobs:
             .terraform.lock.hcl
           retention-days: 1
 
+  # next job (on a new runner)
   apply:
     name: Terraform Apply
     runs-on: ubuntu-24.04
+    # Don't run job till plan is done
     needs: plan
 
     steps:
@@ -72,8 +92,10 @@ jobs:
         with:
           terraform_version: latest
 
+      # Download "tfplan" and lock file that was previously saved onto new runner
       - name: Download Plan
         uses: actions/download-artifact@v7
+        # Name of artifact and where to download it
         with:
           name: terraform-plan
           path: .
@@ -81,5 +103,6 @@ jobs:
       - name: Terraform Init
         run: terraform init -input=false
 
+      # Apply previously created execution plan
       - name: Terraform Apply
         run: terraform apply -input=false -no-color tfplan

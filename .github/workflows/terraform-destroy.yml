@@ -1,5 +1,7 @@
+# Name of worklow on github actions
 name: Terraform Destroy
 
+# Defined what events trigger workflow to run
 on:
   workflow_dispatch:
     inputs:
