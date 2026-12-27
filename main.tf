@@ -7,7 +7,7 @@ terraform {
       version = "~> 6.0"
     }
   }
-# edit bucket value and region value as necessary
+  # edit bucket value and region value as necessary
   backend "s3" {
     bucket       = "maybeitsmatters-tf-2026"
     key          = "actions/state"
